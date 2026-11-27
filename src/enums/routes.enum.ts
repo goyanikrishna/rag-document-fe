@@ -6,6 +6,7 @@ export enum PublicRoutes {
 export enum ProtectedRoutes {
   DOCUMENTS = '/documents',
   QUERY = '/query',
+  EMBED = '/embed',
 }
 
 export enum ApiRoutes {
@@ -16,4 +17,6 @@ export enum ApiRoutes {
   DOCUMENTS = '/documents',
   RAG_QUERY = '/rag/query',
   RAG_HISTORY = '/rag/history',
+  WIDGET_SETTINGS = '/widget/settings',
+  WIDGET_ROTATE_KEY = '/widget/rotate-key',
 }

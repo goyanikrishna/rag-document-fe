@@ -12,4 +12,7 @@ export const queryKeys = {
   rag: {
     query: (question: string) => ['rag', 'query', question] as const,
   },
+  widget: {
+    settings: ['widget', 'settings'] as const,
+  },
 };
