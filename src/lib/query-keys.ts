@@ -17,5 +17,7 @@ export const queryKeys = {
   },
   aiConfig: {
     detail: ['ai-config', 'detail'] as const,
+    models: (provider: string) => ['ai-config', 'models', provider] as const,
+    usage: ['ai-config', 'usage'] as const,
   },
 };

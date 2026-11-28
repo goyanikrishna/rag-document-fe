@@ -22,4 +22,8 @@ export enum ApiRoutes {
   WIDGET_ROTATE_KEY = '/widget/rotate-key',
   AI_CONFIG = '/ai-config',
   AI_CONFIG_KEY = '/ai-config/key',
+  AI_CONFIG_MODELS = '/ai-config/models',
+  AI_CONFIG_REINDEX = '/ai-config/reindex',
+  AI_CONFIG_USAGE = '/ai-config/usage',
+  AI_CONFIG_OPENROUTER_AUTHORIZE = '/ai-config/oauth/openrouter/authorize',
 }
