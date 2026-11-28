@@ -1,0 +1,5 @@
+export enum AIKeyStatus {
+  ACTIVE = 'ACTIVE',
+  INVALID = 'INVALID',
+  QUOTA_EXCEEDED = 'QUOTA_EXCEEDED',
+}

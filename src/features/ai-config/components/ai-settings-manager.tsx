@@ -15,9 +15,10 @@ import { Input } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 import { Spinner } from '@/components/ui/spinner';
 import { useAIConfig, useDeleteAIKey, useUpdateAIConfig } from '../hooks/use-ai-config';
-import { IAIConfig } from '../types/ai-config.types';
+import { AIKeyStatus } from '../enums/ai-config.enum';
+import { IAISettingsFormProps, IUpdateAIConfigPayload } from '../types/ai-config.types';
 
-function AISettingsForm({ config }: { config: IAIConfig }) {
+function AISettingsForm({ config }: IAISettingsFormProps) {
   const updateMutation = useUpdateAIConfig();
   const deleteMutation = useDeleteAIKey();
 
@@ -29,7 +30,7 @@ function AISettingsForm({ config }: { config: IAIConfig }) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const payload: { api_key?: string; llm_model?: string; embedding_model?: string } = {
+    const payload: IUpdateAIConfigPayload = {
       llm_model: llmModel.trim(),
       embedding_model: embeddingModel.trim(),
     };
@@ -43,14 +44,14 @@ function AISettingsForm({ config }: { config: IAIConfig }) {
   };
 
   const statusColor =
-    config.key_status === 'ACTIVE'
+    config.key_status === AIKeyStatus.ACTIVE
       ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
       : 'bg-amber-500/15 text-amber-300 border-amber-500/30';
 
   return (
     <div className='space-y-6'>
       {/* Status Banner */}
-      {config.has_api_key && config.key_status !== 'ACTIVE' && (
+      {config.has_api_key && config.key_status !== AIKeyStatus.ACTIVE && (
         <div className='rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 flex items-start gap-3 text-sm text-amber-200'>
           <AlertTriangle className='w-5 h-5 text-amber-400 shrink-0 mt-0.5' />
           <div>
