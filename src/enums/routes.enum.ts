@@ -7,6 +7,7 @@ export enum ProtectedRoutes {
   DOCUMENTS = '/documents',
   QUERY = '/query',
   EMBED = '/embed',
+  AI_SETTINGS = '/ai-settings',
 }
 
 export enum ApiRoutes {
@@ -19,4 +20,6 @@ export enum ApiRoutes {
   RAG_HISTORY = '/rag/history',
   WIDGET_SETTINGS = '/widget/settings',
   WIDGET_ROTATE_KEY = '/widget/rotate-key',
+  AI_CONFIG = '/ai-config',
+  AI_CONFIG_KEY = '/ai-config/key',
 }

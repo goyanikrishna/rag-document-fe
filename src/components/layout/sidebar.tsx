@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { FileText, MessageSquare, LogOut, Cpu, Code2 } from 'lucide-react';
+import { FileText, MessageSquare, LogOut, Cpu, Code2, KeyRound } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { UserAvatar } from './user-avatar';
 import { Modal } from '@/components/ui/modal';
@@ -30,6 +30,11 @@ export function Sidebar() {
       label: 'Embed Widget',
       href: '/embed',
       icon: Code2,
+    },
+    {
+      label: 'AI Settings',
+      href: '/ai-settings',
+      icon: KeyRound,
     },
   ];
 

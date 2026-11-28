@@ -1,7 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Code2, Copy, Eye, KeyRound, RefreshCw, ShieldCheck } from 'lucide-react';
+import {
+  Check,
+  Code2,
+  Copy,
+  Eye,
+  KeyRound,
+  RefreshCw,
+  ShieldCheck,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,7 +27,9 @@ function WidgetSettingsForm({ settings }: { settings: IWidgetSettings }) {
 
   const [widgetEnabled, setWidgetEnabled] = useState(settings.widget_enabled);
   const [widgetTitle, setWidgetTitle] = useState(settings.widget_title);
-  const [welcomeMessage, setWelcomeMessage] = useState(settings.welcome_message);
+  const [welcomeMessage, setWelcomeMessage] = useState(
+    settings.welcome_message,
+  );
   const [primaryColor, setPrimaryColor] = useState(settings.primary_color);
   const [allowedOriginsText, setAllowedOriginsText] = useState(
     (settings.allowed_origins || []).join(', '),
@@ -52,9 +62,12 @@ function WidgetSettingsForm({ settings }: { settings: IWidgetSettings }) {
             <ShieldCheck className='w-5 h-5' />
           </div>
           <div>
-            <h2 className='text-lg font-semibold text-slate-100'>Widget Configuration</h2>
+            <h2 className='text-lg font-semibold text-slate-100'>
+              Widget Configuration
+            </h2>
             <p className='text-sm text-slate-400'>
-              Customize the chat modal appearance and restrict which domains can load it.
+              Customize the chat modal appearance and restrict which domains can
+              load it.
             </p>
           </div>
         </div>
@@ -66,13 +79,17 @@ function WidgetSettingsForm({ settings }: { settings: IWidgetSettings }) {
             onChange={(e) => setWidgetEnabled(e.target.checked)}
             className='h-4 w-4 rounded border-slate-700 bg-slate-950 text-blue-600 focus:ring-blue-500'
           />
-          <span className='text-sm font-medium text-slate-200'>Widget Enabled</span>
+          <span className='text-sm font-medium text-slate-200'>
+            Widget Enabled
+          </span>
         </label>
       </div>
 
       <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
         <div>
-          <label className='block text-xs font-medium text-slate-300 mb-1.5'>Modal Title</label>
+          <label className='block text-xs font-medium text-slate-300 mb-1.5'>
+            Modal Title
+          </label>
           <Input
             value={widgetTitle}
             onChange={(e) => setWidgetTitle(e.target.value)}
@@ -82,7 +99,9 @@ function WidgetSettingsForm({ settings }: { settings: IWidgetSettings }) {
         </div>
 
         <div>
-          <label className='block text-xs font-medium text-slate-300 mb-1.5'>Primary Color</label>
+          <label className='block text-xs font-medium text-slate-300 mb-1.5'>
+            Primary Color
+          </label>
           <div className='flex items-center gap-2'>
             <input
               type='color'
@@ -123,7 +142,8 @@ function WidgetSettingsForm({ settings }: { settings: IWidgetSettings }) {
           placeholder='https://myapp.com, http://localhost:3000'
         />
         <p className='text-xs text-slate-500 mt-1'>
-          Example: <code>https://docs.example.com, https://app.example.com</code>
+          Example:{' '}
+          <code>https://docs.example.com, https://app.example.com</code>
         </p>
       </div>
 
@@ -154,7 +174,9 @@ export function EmbedWidgetManager() {
         setCopiedKey(true);
         setTimeout(() => setCopiedKey(false), 2000);
       }
-      toast.success(type === 'script' ? 'Embed script copied!' : 'Widget key copied!');
+      toast.success(
+        type === 'script' ? 'Embed script copied!' : 'Widget key copied!',
+      );
     } catch {
       toast.error('Failed to copy to clipboard.');
     }
@@ -213,8 +235,8 @@ export function EmbedWidgetManager() {
                 Embeddable JavaScript Snippet
               </h2>
               <p className='text-sm text-slate-400'>
-                Paste this single script tag into any HTML, React, Next.js, or WordPress site to
-                enable your document Q&amp;A chat modal.
+                Paste this single script tag into any HTML, React, Next.js, or
+                WordPress site to enable your document Q&amp;A chat modal.
               </p>
             </div>
           </div>
@@ -231,7 +253,9 @@ export function EmbedWidgetManager() {
         </div>
 
         <div className='relative rounded-xl bg-slate-950 border border-slate-800 p-4 font-mono text-xs text-blue-300 overflow-x-auto'>
-          <pre className='pr-24 whitespace-pre-wrap break-all'>{settings.embed_script}</pre>
+          <pre className='pr-24 whitespace-pre-wrap break-all'>
+            {settings.embed_script}
+          </pre>
           <button
             type='button'
             onClick={() => handleCopy(settings.embed_script, 'script')}
@@ -301,8 +325,9 @@ export function EmbedWidgetManager() {
       >
         <div className='space-y-4'>
           <p className='text-sm text-slate-300'>
-            Rotating your widget key immediately invalidates the current key. Any website using the
-            old script tag will stop working until updated.
+            Rotating your widget key immediately invalidates the current key.
+            Any website using the old script tag will stop working until
+            updated.
           </p>
           <div className='flex justify-end gap-2'>
             <Button

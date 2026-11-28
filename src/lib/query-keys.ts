@@ -15,4 +15,7 @@ export const queryKeys = {
   widget: {
     settings: ['widget', 'settings'] as const,
   },
+  aiConfig: {
+    detail: ['ai-config', 'detail'] as const,
+  },
 };

@@ -9,6 +9,8 @@ export function Navbar() {
     if (pathname.startsWith('/documents/')) return 'Document Analytics & Q&A';
     if (pathname === '/documents') return 'Document Repository';
     if (pathname === '/query') return 'Global Multi-Document Q&A';
+    if (pathname === '/embed') return 'Embed Chat Widget';
+    if (pathname === '/ai-settings') return 'AI Settings (BYOK)';
     return 'Dashboard';
   };
 

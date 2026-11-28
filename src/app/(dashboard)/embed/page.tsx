@@ -2,7 +2,7 @@ import { EmbedWidgetManager } from '@/features/widget/components/embed-widget-ma
 
 export default function EmbedWidgetPage() {
   return (
-    <div className='max-w-4xl mx-auto space-y-6'>
+    <div className='flex flex-col flex-1 min-h-0 w-full space-y-6'>
       <div>
         <h1 className='text-2xl font-bold text-slate-100 tracking-tight'>
           Embed Chat Widget
