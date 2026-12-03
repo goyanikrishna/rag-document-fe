@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Check,
   Code2,
@@ -34,25 +34,90 @@ function WidgetSettingsForm({ settings }: { settings: IWidgetSettings }) {
   const [allowedOriginsText, setAllowedOriginsText] = useState(
     (settings.allowed_origins || []).join(', '),
   );
+  const [errors, setErrors] = useState<{
+    widgetTitle?: string;
+    welcomeMessage?: string;
+    primaryColor?: string;
+    allowedOrigins?: string;
+  }>({});
 
   const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedTitle = widgetTitle.trim();
+    const trimmedWelcome = welcomeMessage.trim();
+    const trimmedColor = primaryColor.trim();
     const origins = allowedOriginsText
       .split(',')
       .map((item) => item.trim())
       .filter(Boolean);
 
+    const nextErrors: typeof errors = {};
+    if (!trimmedTitle) {
+      nextErrors.widgetTitle = 'Modal Title is required.';
+    } else if (trimmedTitle.length > 80) {
+      nextErrors.widgetTitle = 'Modal Title must be at most 80 characters.';
+    }
+
+    if (!/^#[0-9a-fA-F]{6}$/.test(trimmedColor)) {
+      nextErrors.primaryColor =
+        'Primary Color must be a fixed 6-digit hex color (e.g. #2563eb).';
+    }
+
+    if (!trimmedWelcome) {
+      nextErrors.welcomeMessage = 'Welcome Message is required.';
+    } else if (trimmedWelcome.length > 300) {
+      nextErrors.welcomeMessage =
+        'Welcome Message must be at most 300 characters.';
+    }
+
+    if (origins.length > 20) {
+      nextErrors.allowedOrigins = 'You can specify at most 20 allowed origins.';
+    } else {
+      const normalizedOrigins: string[] = [];
+      for (const rawOrigin of origins) {
+        const cleaned = rawOrigin.replace(/\/+$/, '');
+        if (cleaned === '*') {
+          normalizedOrigins.push('*');
+          continue;
+        }
+        try {
+          const parsed = new URL(cleaned);
+          if (
+            (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
+            parsed.origin !== cleaned
+          ) {
+            nextErrors.allowedOrigins = `Invalid origin "${rawOrigin}". Use only scheme and domain (e.g. https://myapp.com).`;
+            break;
+          }
+          normalizedOrigins.push(parsed.origin);
+        } catch {
+          nextErrors.allowedOrigins = `Invalid origin "${rawOrigin}". Use http:// or https:// (e.g. https://myapp.com).`;
+          break;
+        }
+      }
+      if (!nextErrors.allowedOrigins) {
+        origins.splice(0, origins.length, ...normalizedOrigins);
+      }
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      return;
+    }
+
+    setErrors({});
     updateMutation.mutate({
       widget_enabled: widgetEnabled,
-      widget_title: widgetTitle.trim(),
-      welcome_message: welcomeMessage.trim(),
-      primary_color: primaryColor,
+      widget_title: trimmedTitle,
+      welcome_message: trimmedWelcome,
+      primary_color: trimmedColor,
       allowed_origins: origins,
     });
   };
 
   return (
     <form
+      noValidate
       onSubmit={handleSaveSettings}
       className='rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-5'
     >
@@ -88,33 +153,55 @@ function WidgetSettingsForm({ settings }: { settings: IWidgetSettings }) {
       <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
         <div>
           <label className='block text-xs font-medium text-slate-300 mb-1.5'>
-            Modal Title
+            Modal Title <span className='text-red-400'>*</span>
           </label>
           <Input
             value={widgetTitle}
-            onChange={(e) => setWidgetTitle(e.target.value)}
+            onChange={(e) => {
+              setWidgetTitle(e.target.value);
+              if (errors.widgetTitle)
+                setErrors((prev) => ({ ...prev, widgetTitle: undefined }));
+            }}
             placeholder='Ask AI Assistant'
-            required
+            error={errors.widgetTitle}
           />
         </div>
 
         <div>
           <label className='block text-xs font-medium text-slate-300 mb-1.5'>
-            Primary Color
+            Primary Color <span className='text-red-400'>*</span>
           </label>
-          <div className='flex items-center gap-2'>
+          <div className='flex items-start gap-2'>
             <input
               type='color'
-              value={primaryColor}
-              onChange={(e) => setPrimaryColor(e.target.value)}
-              className='h-10 w-12 rounded-lg border border-slate-700 bg-slate-950 cursor-pointer p-1'
+              value={
+                /^#[0-9a-fA-F]{6}$/.test(primaryColor)
+                  ? primaryColor
+                  : '#2563eb'
+              }
+              onChange={(e) => {
+                setPrimaryColor(e.target.value.toLowerCase());
+                if (errors.primaryColor)
+                  setErrors((prev) => ({ ...prev, primaryColor: undefined }));
+              }}
+              className='h-10 w-12 rounded-lg border border-slate-700 bg-slate-950 cursor-pointer p-1 shrink-0'
             />
             <Input
               value={primaryColor}
-              onChange={(e) => setPrimaryColor(e.target.value)}
+              maxLength={7}
+              onChange={(e) => {
+                let val = e.target.value.replace(/[^#0-9a-fA-F]/g, '');
+                if (val && !val.startsWith('#')) {
+                  val = `#${val.replace(/#/g, '')}`;
+                } else if (val.length > 1) {
+                  val = `#${val.slice(1).replace(/#/g, '')}`;
+                }
+                setPrimaryColor(val.slice(0, 7).toLowerCase());
+                if (errors.primaryColor)
+                  setErrors((prev) => ({ ...prev, primaryColor: undefined }));
+              }}
               placeholder='#2563eb'
-              pattern='^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$'
-              required
+              error={errors.primaryColor}
             />
           </div>
         </div>
@@ -122,13 +209,17 @@ function WidgetSettingsForm({ settings }: { settings: IWidgetSettings }) {
 
       <div>
         <label className='block text-xs font-medium text-slate-300 mb-1.5'>
-          Welcome Message
+          Welcome Message <span className='text-red-400'>*</span>
         </label>
         <Input
           value={welcomeMessage}
-          onChange={(e) => setWelcomeMessage(e.target.value)}
+          onChange={(e) => {
+            setWelcomeMessage(e.target.value);
+            if (errors.welcomeMessage)
+              setErrors((prev) => ({ ...prev, welcomeMessage: undefined }));
+          }}
           placeholder='Hi! Ask me anything about our documents.'
-          required
+          error={errors.welcomeMessage}
         />
       </div>
 
@@ -138,8 +229,13 @@ function WidgetSettingsForm({ settings }: { settings: IWidgetSettings }) {
         </label>
         <Input
           value={allowedOriginsText}
-          onChange={(e) => setAllowedOriginsText(e.target.value)}
+          onChange={(e) => {
+            setAllowedOriginsText(e.target.value);
+            if (errors.allowedOrigins)
+              setErrors((prev) => ({ ...prev, allowedOrigins: undefined }));
+          }}
           placeholder='https://myapp.com, http://localhost:3000'
+          error={errors.allowedOrigins}
         />
         <p className='text-xs text-slate-500 mt-1'>
           Example:{' '}
@@ -163,6 +259,24 @@ export function EmbedWidgetManager() {
   const [copiedScript, setCopiedScript] = useState(false);
   const [copiedKey, setCopiedKey] = useState(false);
   const [isRotateModalOpen, setIsRotateModalOpen] = useState(false);
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      const host = document.getElementById('doc-intel-widget-host');
+      if (!host) return;
+      const modal = host.shadowRoot?.getElementById('di-modal');
+      if (!modal || !modal.classList.contains('open')) return;
+      if (e.composedPath().includes(host)) return;
+      host.shadowRoot?.getElementById('di-close')?.click();
+    };
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.getElementById('doc-intel-widget-host')?.remove();
+      document.getElementById('doc-intel-preview-script')?.remove();
+    };
+  }, []);
 
   const handleCopy = async (text: string, type: 'script' | 'key') => {
     try {
@@ -245,7 +359,7 @@ export function EmbedWidgetManager() {
             type='button'
             variant='secondary'
             onClick={handlePreviewWidget}
-            className='shrink-0'
+            className='w-full sm:w-auto shrink-0'
           >
             <Eye className='w-4 h-4 mr-2' />
             Preview Live Widget
@@ -277,10 +391,10 @@ export function EmbedWidgetManager() {
 
         {/* Encrypted Key Row */}
         <div className='flex flex-col md:flex-row md:items-center justify-between gap-3 pt-2 border-t border-slate-800/80'>
-          <div className='flex items-center gap-2 text-xs text-slate-400 min-w-0'>
+          <div className='flex items-center gap-2 text-xs text-slate-400 min-w-0 flex-1'>
             <KeyRound className='w-4 h-4 text-slate-500 shrink-0' />
             <span className='shrink-0'>Encrypted Key:</span>
-            <code className='px-2 py-1 rounded bg-slate-950 border border-slate-800 text-slate-300 truncate max-w-md'>
+            <code className='px-2 py-1 rounded bg-slate-950 border border-slate-800 text-slate-300 truncate min-w-0 max-w-full sm:max-w-md'>
               {settings.widget_key}
             </code>
             <button

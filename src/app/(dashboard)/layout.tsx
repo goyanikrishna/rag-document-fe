@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Sidebar } from '@/components/layout/sidebar';
 import { Navbar } from '@/components/layout/navbar';
@@ -16,6 +16,7 @@ export default function DashboardLayout({
 }) {
   const router = useRouter();
   const { isAuthenticated, isLoading } = useAuth();
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -33,10 +34,13 @@ export default function DashboardLayout({
 
   return (
     <div className='flex h-screen bg-slate-950 overflow-hidden'>
-      <Sidebar />
+      <Sidebar
+        isMobileOpen={isMobileNavOpen}
+        onMobileClose={() => setIsMobileNavOpen(false)}
+      />
       <div className='flex-1 flex flex-col min-w-0 h-screen overflow-hidden'>
-        <Navbar />
-        <main className='flex-1 flex flex-col p-6 overflow-y-auto min-h-0'>
+        <Navbar onMenuClick={() => setIsMobileNavOpen(true)} />
+        <main className='flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto min-h-0'>
           {children}
         </main>
       </div>

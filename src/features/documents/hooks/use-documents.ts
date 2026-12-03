@@ -48,6 +48,16 @@ export function useDocumentFile(id: string) {
   });
 }
 
+export function useDocumentContent(id: string, enabled = true) {
+  return useQuery({
+    queryKey: [...queryKeys.documents.detail(id), 'content'],
+    queryFn: () => documentApi.getDocumentContent(id),
+    enabled: !!id && enabled,
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
+  });
+}
+
 export function useUploadDocument() {
   const queryClient = useQueryClient();
 

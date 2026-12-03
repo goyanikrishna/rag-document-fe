@@ -30,6 +30,7 @@ export function RegisterForm() {
     <form onSubmit={handleSubmit(onSubmit)} className='space-y-4'>
       <Input
         label='Full Name'
+        isRequired
         type='text'
         placeholder='John Doe'
         leftIcon={<User className='w-4 h-4' />}
@@ -39,6 +40,7 @@ export function RegisterForm() {
 
       <Input
         label='Email Address'
+        isRequired
         type='email'
         placeholder='name@company.com'
         leftIcon={<Mail className='w-4 h-4' />}
@@ -48,8 +50,9 @@ export function RegisterForm() {
 
       <Input
         label='Password'
+        isRequired
         type={showPassword ? 'text' : 'password'}
-        placeholder='At least 6 characters'
+        placeholder='Min 8 chars (A-Z, a-z, 0-9, symbol)'
         leftIcon={<Lock className='w-4 h-4' />}
         rightIcon={
           <button

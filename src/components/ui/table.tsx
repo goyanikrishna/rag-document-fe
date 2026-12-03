@@ -50,12 +50,13 @@ export function TableBody({
 
 export function TableRow({
   className,
+  disableHover = false,
   ...props
-}: React.HTMLAttributes<HTMLTableRowElement>) {
+}: React.HTMLAttributes<HTMLTableRowElement> & { disableHover?: boolean }) {
   return (
     <tr
       className={cn(
-        'hover:bg-slate-800/40 transition-colors duration-150',
+        !disableHover && 'hover:bg-slate-800/40 transition-colors duration-150',
         className,
       )}
       {...props}

@@ -14,7 +14,7 @@ import {
 } from '../types/rag.types';
 import { MessageItem } from './message-item';
 import { Button } from '@/components/ui/button';
-import { Send, Zap, Bot, Loader2 } from 'lucide-react';
+import { Send, Zap, Bot, Loader2, Square } from 'lucide-react';
 
 export type ChatWindowProps = IChatWindowProps;
 
@@ -32,7 +32,7 @@ export function ChatWindow({ documentId, documentName }: IChatWindowProps) {
   const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const { mutate: queryStandard, isPending: isStandardLoading } = useQueryRAG();
-  const { streamQuery, isStreaming } = useSSEStream();
+  const { streamQuery, abort, isStreaming } = useSSEStream();
   const {
     data: historyData,
     fetchNextPage,
@@ -151,10 +151,10 @@ export function ChatWindow({ documentId, documentName }: IChatWindowProps) {
     });
 
     setMessages((prev: IChatMessage[]) => {
-      const activePending = prev.filter(
-        (m: IChatMessage) => !m.id.startsWith('hist-') && m.isStreaming,
+      const sessionMessages = prev.filter(
+        (m: IChatMessage) => !m.id.startsWith('hist-'),
       );
-      return [...formattedMessages, ...activePending];
+      return [...formattedMessages, ...sessionMessages];
     });
   }, [historyData, documentId]);
 
@@ -380,17 +380,17 @@ export function ChatWindow({ documentId, documentName }: IChatWindowProps) {
   return (
     <div className='flex flex-col flex-1 min-h-0 h-full bg-slate-900/60 rounded-2xl border border-slate-800 backdrop-blur-md overflow-hidden'>
       {/* Header Bar */}
-      <div className='px-4 py-3 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between shrink-0'>
-        <div className='flex items-center gap-2'>
-          <div className='w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse' />
-          <span className='text-xs font-semibold text-slate-200'>
+      <div className='px-3 sm:px-4 py-3 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0'>
+        <div className='flex items-center gap-2 min-w-0 flex-1'>
+          <div className='w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0' />
+          <span className='text-xs font-semibold text-slate-200 truncate'>
             {documentName
               ? `Targeting: ${documentName}`
               : 'All Indexed Documents'}
           </span>
         </div>
 
-        <div className='flex items-center gap-3'>
+        <div className='flex items-center gap-3 shrink-0'>
           <label className='flex items-center gap-2 text-xs text-slate-400 cursor-pointer select-none'>
             <Zap
               className={`w-3.5 h-3.5 ${useStream ? 'text-amber-400' : 'text-slate-500'}`}
@@ -410,7 +410,7 @@ export function ChatWindow({ documentId, documentName }: IChatWindowProps) {
       <div
         ref={scrollContainerRef}
         onScroll={handleScroll}
-        className='flex-1 min-h-0 p-5 overflow-y-auto space-y-6'
+        className='flex-1 min-h-0 p-3 sm:p-5 overflow-y-auto space-y-4 sm:space-y-6'
       >
         {/* Loading Indicator or Manual Load Button at Top */}
         {isFetchingNextPage && (
@@ -469,16 +469,29 @@ export function ChatWindow({ documentId, documentName }: IChatWindowProps) {
             disabled={isLoading}
             className='flex-1 bg-slate-900/90 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 transition-all disabled:opacity-50'
           />
-          <Button
-            type='submit'
-            isLoading={isLoading}
-            disabled={isQuestionEmpty || isLoading}
-            size='lg'
-            className='px-5 rounded-xl'
-          >
-            <Send className='w-4 h-4' />
-            <span className='hidden sm:inline'>Ask AI</span>
-          </Button>
+          {isStreaming ? (
+            <Button
+              type='button'
+              variant='danger'
+              onClick={abort}
+              size='lg'
+              className='px-5 rounded-xl'
+            >
+              <Square className='w-4 h-4 fill-current' />
+              <span className='hidden sm:inline'>Stop</span>
+            </Button>
+          ) : (
+            <Button
+              type='submit'
+              isLoading={isLoading}
+              disabled={isQuestionEmpty || isLoading}
+              size='lg'
+              className='px-5 rounded-xl'
+            >
+              <Send className='w-4 h-4' />
+              <span className='hidden sm:inline'>Ask AI</span>
+            </Button>
+          )}
         </div>
         {errors.question && (
           <p className='text-xs text-red-400 mt-1.5 ml-1 font-medium'>

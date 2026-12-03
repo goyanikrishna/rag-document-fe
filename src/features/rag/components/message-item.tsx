@@ -23,10 +23,10 @@ export function MessageItem({ message }: IMessageItemProps) {
       )}
 
       <div
-        className={`max-w-3xl space-y-2 ${isUser ? 'items-end' : 'items-start'}`}
+        className={`max-w-[85%] sm:max-w-3xl min-w-0 space-y-2 ${isUser ? 'items-end' : 'items-start'}`}
       >
         <div
-          className={`p-4 rounded-2xl border ${
+          className={`p-3 sm:p-4 rounded-2xl border overflow-x-auto ${
             isUser
               ? 'bg-blue-600 text-white border-blue-500 shadow-md shadow-blue-600/10 rounded-tr-none'
               : 'bg-slate-900/90 text-slate-200 border-slate-800 rounded-tl-none shadow-sm'

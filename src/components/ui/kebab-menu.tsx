@@ -80,7 +80,7 @@ export function KebabMenu({
         onClick={handleToggle}
         className={
           buttonClassName ||
-          `p-2 rounded-lg transition-colors focus:outline-none ${
+          `p-2 rounded-lg transition-colors focus:outline-none cursor-pointer ${
             isMenuOpen
               ? 'text-blue-400 bg-slate-800 border border-slate-700/80 shadow-sm'
               : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/80 border border-transparent'
@@ -106,8 +106,8 @@ export function KebabMenu({
               item.disabled
                 ? 'opacity-40 cursor-not-allowed text-slate-500'
                 : isDanger
-                  ? 'text-red-400 hover:bg-red-500/10 hover:text-red-300'
-                  : 'text-slate-300 hover:bg-slate-800 hover:text-slate-100'
+                  ? 'cursor-pointer text-red-400 hover:bg-red-500/10 hover:text-red-300'
+                  : 'cursor-pointer text-slate-300 hover:bg-slate-800 hover:text-slate-100'
             }`;
 
             const content = (

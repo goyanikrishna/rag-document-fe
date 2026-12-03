@@ -30,6 +30,7 @@ export function LoginForm() {
     <form onSubmit={handleSubmit(onSubmit)} className='space-y-4'>
       <Input
         label='Email Address'
+        isRequired
         type='email'
         placeholder='name@company.com'
         leftIcon={<Mail className='w-4 h-4' />}
@@ -39,6 +40,7 @@ export function LoginForm() {
 
       <Input
         label='Password'
+        isRequired
         type={showPassword ? 'text' : 'password'}
         placeholder='••••••••'
         leftIcon={<Lock className='w-4 h-4' />}

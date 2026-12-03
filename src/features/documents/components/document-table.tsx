@@ -137,14 +137,14 @@ export function DocumentTable({
           <TableBody>
             {isLoading ? (
               Array.from({ length: 4 }).map((_, i) => (
-                <TableRow key={i}>
+                <TableRow key={i} disableHover>
                   <TableCell colSpan={5}>
                     <div className='h-6 bg-slate-800/40 rounded animate-pulse w-full' />
                   </TableCell>
                 </TableRow>
               ))
             ) : documents.length === 0 ? (
-              <TableRow>
+              <TableRow disableHover>
                 <TableCell
                   colSpan={5}
                   className='text-center py-12 text-slate-400'
@@ -162,22 +162,38 @@ export function DocumentTable({
               documents.map((doc) => (
                 <TableRow key={doc.id}>
                   <TableCell className='w-auto'>
-                    <Link
-                      href={`/documents/${doc.id}`}
-                      className='flex items-center gap-3 group'
-                    >
-                      <div className='p-2 bg-slate-800/80 rounded-lg text-blue-400 group-hover:bg-blue-600/20 group-hover:text-blue-300 transition-colors shrink-0'>
-                        <FileText className='w-5 h-5' />
+                    {doc.status === 'FAILED' ? (
+                      <div className='flex items-center gap-3'>
+                        <div className='p-2 bg-red-500/10 rounded-lg text-red-400 shrink-0'>
+                          <FileText className='w-5 h-5' />
+                        </div>
+                        <div className='min-w-0 flex-1'>
+                          <p className='font-medium text-slate-300 truncate'>
+                            {doc.original_name}
+                          </p>
+                          <p className='text-xs text-slate-500 uppercase'>
+                            {doc.mime_type.split('/')[1] || 'Document'}
+                          </p>
+                        </div>
                       </div>
-                      <div className='min-w-0 flex-1'>
-                        <p className='font-medium text-slate-200 group-hover:text-blue-400 transition-colors truncate'>
-                          {doc.original_name}
-                        </p>
-                        <p className='text-xs text-slate-500 uppercase'>
-                          {doc.mime_type.split('/')[1] || 'Document'}
-                        </p>
-                      </div>
-                    </Link>
+                    ) : (
+                      <Link
+                        href={`/documents/${doc.id}`}
+                        className='flex items-center gap-3 group'
+                      >
+                        <div className='p-2 bg-slate-800/80 rounded-lg text-blue-400 group-hover:bg-blue-600/20 group-hover:text-blue-300 transition-colors shrink-0'>
+                          <FileText className='w-5 h-5' />
+                        </div>
+                        <div className='min-w-0 flex-1'>
+                          <p className='font-medium text-slate-200 group-hover:text-blue-400 transition-colors truncate'>
+                            {doc.original_name}
+                          </p>
+                          <p className='text-xs text-slate-500 uppercase'>
+                            {doc.mime_type.split('/')[1] || 'Document'}
+                          </p>
+                        </div>
+                      </Link>
+                    )}
                   </TableCell>
                   <TableCell className='w-32 text-xs text-slate-300'>
                     {formatBytes(doc.file_size)}
@@ -199,11 +215,15 @@ export function DocumentTable({
                         }
                         onClose={() => setOpenKebabId(null)}
                         items={[
-                          {
-                            label: 'View Document',
-                            icon: Eye,
-                            href: `/documents/${doc.id}?tab=viewer`,
-                          },
+                          ...(doc.status !== 'FAILED'
+                            ? [
+                                {
+                                  label: 'View Document',
+                                  icon: Eye,
+                                  href: `/documents/${doc.id}?tab=viewer`,
+                                },
+                              ]
+                            : []),
                           ...(doc.status === 'READY'
                             ? [
                                 {
@@ -213,15 +233,19 @@ export function DocumentTable({
                                 },
                               ]
                             : []),
-                          {
-                            label:
-                              downloadingId === doc.id
-                                ? 'Downloading...'
-                                : 'Download File',
-                            icon: Download,
-                            onClick: () => handleDownload(doc),
-                            disabled: downloadingId === doc.id,
-                          },
+                          ...(doc.status !== 'FAILED'
+                            ? [
+                                {
+                                  label:
+                                    downloadingId === doc.id
+                                      ? 'Downloading...'
+                                      : 'Download File',
+                                  icon: Download,
+                                  onClick: () => handleDownload(doc),
+                                  disabled: downloadingId === doc.id,
+                                },
+                              ]
+                            : []),
                           {
                             label: 'Delete Document',
                             icon: Trash2,

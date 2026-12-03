@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useState, useEffect } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
   useDocumentDetail,
   useDeleteDocument,
   useDocumentFile,
+  useDocumentContent,
 } from '@/features/documents/hooks/use-documents';
 import { StatusBadge } from '@/features/documents/components/status-badge';
 import { DocumentViewer } from '@/features/documents/components/document-viewer';
@@ -19,39 +20,116 @@ import {
   Calendar,
   HardDrive,
   ArrowLeft,
-  Download,
   Trash2,
   Eye,
   MessageSquare,
   Columns,
   AlertTriangle,
+  Download,
+  ExternalLink,
+  Copy,
+  Check,
 } from 'lucide-react';
 import Link from 'next/link';
 
 export default function SingleDocumentPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const id = params.id as string;
+  const tabParam = searchParams.get('tab');
+  const resolvedInitialTab =
+    tabParam === 'chat' || tabParam === 'split' || tabParam === 'viewer'
+      ? tabParam
+      : 'viewer';
 
   const [activeTab, setActiveTab] = useState<'viewer' | 'chat' | 'split'>(
-    'viewer',
+    resolvedInitialTab,
   );
+
+  useEffect(() => {
+    if (tabParam === 'chat' || tabParam === 'split' || tabParam === 'viewer') {
+      setActiveTab(tabParam);
+    }
+  }, [tabParam]);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
   const { data: document, isLoading, error } = useDocumentDetail(id);
-  const { data: fileBlob } = useDocumentFile(id);
   const { mutate: deleteDoc, isPending: isDeleting } = useDeleteDocument();
+
+  const isNotFailed = Boolean(document && document.status !== 'FAILED');
+  const mime = (document?.mime_type || '').toLowerCase();
+  const docName = (document?.original_name || '').toLowerCase();
+  const isText = mime.includes('text') || docName.endsWith('.txt');
+  const isDocx =
+    mime.includes('wordprocessingml') ||
+    mime.includes('msword') ||
+    docName.endsWith('.docx') ||
+    docName.endsWith('.doc');
+
+  const { data: fileBlob } = useDocumentFile(isNotFailed ? id : '');
+  const { data: extractedDocxText } = useDocumentContent(
+    id,
+    isNotFailed && isDocx,
+  );
+
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
+  const [textContent, setTextContent] = useState<string | null>(null);
+  const [textTabUrl, setTextTabUrl] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!fileBlob) return;
+    const url = URL.createObjectURL(fileBlob);
+    setBlobUrl(url);
+    if (isText) {
+      fileBlob
+        .text()
+        .then((txt) => setTextContent(txt))
+        .catch(() => {});
+    }
+    return () => {
+      URL.revokeObjectURL(url);
+      setBlobUrl(null);
+      setTextContent(null);
+    };
+  }, [fileBlob, isText]);
+
+  useEffect(() => {
+    if (!isDocx || !extractedDocxText) {
+      setTextTabUrl(null);
+      return;
+    }
+    const textBlob = new Blob([extractedDocxText], {
+      type: 'text/plain;charset=utf-8',
+    });
+    const url = URL.createObjectURL(textBlob);
+    setTextTabUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [isDocx, extractedDocxText]);
+
+  const displayedText = isDocx ? (extractedDocxText ?? null) : textContent;
+  const newTabUrl = isDocx ? textTabUrl || blobUrl : blobUrl;
+
+  const handleCopyText = () => {
+    if (!displayedText) return;
+    navigator.clipboard.writeText(displayedText);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   const handleDownload = () => {
     if (!fileBlob || !document) return;
-    const url = URL.createObjectURL(fileBlob);
+    const downloadUrl = blobUrl || URL.createObjectURL(fileBlob);
     const a = window.document.createElement('a');
-    a.href = url;
+    a.href = downloadUrl;
     a.download = document.original_name;
     window.document.body.appendChild(a);
     a.click();
     window.document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    if (!blobUrl) {
+      setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    }
   };
 
   const handleDeleteConfirm = () => {
@@ -131,8 +209,8 @@ export default function SingleDocumentPage() {
             <ArrowLeft className='w-4 h-4' />
           </Link>
           <div className='min-w-0 flex-1'>
-            <div className='flex items-center gap-2 truncate'>
-              <h1 className='text-lg font-bold text-slate-100 truncate max-w-xs sm:max-w-md'>
+            <div className='flex items-center gap-2 min-w-0'>
+              <h1 className='text-base sm:text-lg font-bold text-slate-100 truncate min-w-0'>
                 {document.original_name}
               </h1>
               <StatusBadge status={document.status} />
@@ -153,30 +231,74 @@ export default function SingleDocumentPage() {
           </div>
         </div>
 
-        <div className='flex items-center gap-2 justify-end shrink-0'>
+        <div className='flex items-center gap-2 justify-end shrink-0 flex-wrap'>
+          {document.status !== 'FAILED' && (
+            <>
+              {displayedText && (
+                <Button
+                  variant='ghost'
+                  size='sm'
+                  onClick={handleCopyText}
+                  title='Copy Text'
+                >
+                  {copied ? (
+                    <Check className='w-3.5 h-3.5 text-emerald-400' />
+                  ) : (
+                    <Copy className='w-3.5 h-3.5' />
+                  )}
+                  <span className='hidden sm:inline'>
+                    {copied ? 'Copied' : 'Copy'}
+                  </span>
+                </Button>
+              )}
+
+              <Button
+                variant='ghost'
+                size='sm'
+                onClick={handleDownload}
+                disabled={!fileBlob}
+                title='Download File'
+              >
+                <Download className='w-3.5 h-3.5' />
+                <span className='hidden sm:inline'>Download</span>
+              </Button>
+
+              {newTabUrl && (
+                <a
+                  href={newTabUrl}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors'
+                  title='Open in new tab'
+                >
+                  <ExternalLink className='w-3.5 h-3.5' />
+                  <span className='hidden sm:inline'>New Tab</span>
+                </a>
+              )}
+            </>
+          )}
+
           <KebabMenu
             items={[
-              {
-                label: 'View Document',
-                icon: Eye,
-                onClick: () => setActiveTab('viewer'),
-              },
-              {
-                label: 'Ask AI Q&A',
-                icon: MessageSquare,
-                onClick: () => setActiveTab('chat'),
-              },
-              {
-                label: 'Split View',
-                icon: Columns,
-                onClick: () => setActiveTab('split'),
-              },
-              {
-                label: 'Download File',
-                icon: Download,
-                onClick: handleDownload,
-                disabled: !fileBlob,
-              },
+              ...(document.status !== 'FAILED'
+                ? [
+                    {
+                      label: 'View Document',
+                      icon: Eye,
+                      onClick: () => setActiveTab('viewer'),
+                    },
+                    {
+                      label: 'Ask AI Q&A',
+                      icon: MessageSquare,
+                      onClick: () => setActiveTab('chat'),
+                    },
+                    {
+                      label: 'Split View',
+                      icon: Columns,
+                      onClick: () => setActiveTab('split'),
+                    },
+                  ]
+                : []),
               {
                 label: 'Delete Document',
                 icon: Trash2,
@@ -190,23 +312,40 @@ export default function SingleDocumentPage() {
 
       {/* Tab Panels Body */}
       <div className='flex-1 min-h-0 flex flex-col'>
-        {activeTab === 'viewer' && <DocumentViewer document={document} />}
-
-        {activeTab === 'chat' && (
-          <ChatWindow
-            documentId={document.id}
-            documentName={document.original_name}
-          />
-        )}
-
-        {activeTab === 'split' && (
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-4 flex-1 min-h-0 h-full'>
-            <DocumentViewer document={document} />
-            <ChatWindow
-              documentId={document.id}
-              documentName={document.original_name}
-            />
+        {document.status === 'FAILED' ? (
+          <div className='flex flex-col items-center justify-center flex-1 min-h-[400px] bg-slate-900/40 rounded-2xl border border-red-500/20 p-8 text-center space-y-3'>
+            <div className='p-4 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400'>
+              <AlertTriangle className='w-10 h-10' />
+            </div>
+            <h3 className='text-base font-semibold text-slate-200'>
+              Document Processing Failed
+            </h3>
+            <p className='text-xs text-slate-400 max-w-md'>
+              {document.error_message ||
+                'This document failed during processing and cannot be viewed or downloaded.'}
+            </p>
           </div>
+        ) : (
+          <>
+            {activeTab === 'viewer' && <DocumentViewer document={document} />}
+
+            {activeTab === 'chat' && (
+              <ChatWindow
+                documentId={document.id}
+                documentName={document.original_name}
+              />
+            )}
+
+            {activeTab === 'split' && (
+              <div className='grid grid-cols-1 md:grid-cols-2 gap-4 flex-1 min-h-0 h-full'>
+                <DocumentViewer document={document} />
+                <ChatWindow
+                  documentId={document.id}
+                  documentName={document.original_name}
+                />
+              </div>
+            )}
+          </>
         )}
       </div>
 

@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils';
 
 export interface IInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
+  isRequired?: boolean;
   error?: string;
   helperText?: string;
   leftIcon?: React.ReactNode;
@@ -13,10 +14,61 @@ export type InputProps = IInputProps;
 
 export const Input = React.forwardRef<HTMLInputElement, IInputProps>(
   (
-    { className, label, error, helperText, leftIcon, rightIcon, id, ...props },
+    {
+      className,
+      label,
+      isRequired,
+      error,
+      helperText,
+      leftIcon,
+      rightIcon,
+      id,
+      onChange,
+      onKeyDown,
+      onBlur,
+      ...props
+    },
     ref,
   ) => {
     const inputId = id || label?.toLowerCase().replace(/\s+/g, '-');
+    const isTextLike =
+      !props.type ||
+      !['file', 'color', 'checkbox', 'radio'].includes(props.type);
+    const disallowAllSpaces =
+      props.type === 'email' ||
+      props.type === 'tel' ||
+      props.type === 'password';
+
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (
+        isTextLike &&
+        e.key === ' ' &&
+        (disallowAllSpaces || e.currentTarget.selectionStart === 0)
+      ) {
+        e.preventDefault();
+        return;
+      }
+      onKeyDown?.(e);
+    };
+
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      if (isTextLike) {
+        if (disallowAllSpaces && /\s/.test(e.target.value)) {
+          e.target.value = e.target.value.replace(/\s+/g, '');
+        } else if (/^\s/.test(e.target.value)) {
+          e.target.value = e.target.value.replace(/^\s+/, '');
+        }
+      }
+      onChange?.(e);
+    };
+
+    const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+      if (isTextLike && e.target.value !== e.target.value.trim()) {
+        e.target.value = e.target.value.trim();
+        onChange?.(e as unknown as React.ChangeEvent<HTMLInputElement>);
+      }
+      onBlur?.(e);
+    };
 
     return (
       <div className='w-full space-y-1.5'>
@@ -26,6 +78,7 @@ export const Input = React.forwardRef<HTMLInputElement, IInputProps>(
             className='block text-xs font-medium text-slate-300'
           >
             {label}
+            {isRequired && <span className='text-red-400 ml-0.5'>*</span>}
           </label>
         )}
         <div className='relative flex items-center'>
@@ -48,6 +101,9 @@ export const Input = React.forwardRef<HTMLInputElement, IInputProps>(
               className,
             )}
             {...props}
+            onKeyDown={handleKeyDown}
+            onChange={handleChange}
+            onBlur={handleBlur}
           />
           {rightIcon && (
             <div className='absolute right-3 text-slate-400'>{rightIcon}</div>

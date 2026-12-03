@@ -93,6 +93,11 @@ export const documentApi = {
     return res.data;
   },
 
+  getDocumentContent: async (id: string): Promise<string> => {
+    const res = await apiClient.get(`/documents/${id}/content`);
+    return res.data?.data?.text ?? '';
+  },
+
   uploadDocument: async (
     file: File,
   ): Promise<IDocumentItem & { message?: string }> => {

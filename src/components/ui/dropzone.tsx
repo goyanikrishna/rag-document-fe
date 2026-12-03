@@ -75,6 +75,7 @@ export function Dropzone({
     if (e.target.files && e.target.files.length > 0) {
       validateAndSelectFile(e.target.files[0]);
     }
+    e.target.value = '';
   };
 
   return (

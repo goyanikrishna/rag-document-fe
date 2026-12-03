@@ -100,6 +100,10 @@ function AISettingsForm({ config }: IAISettingsFormProps) {
   const [showEmbeddingKey, setShowEmbeddingKey] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isOAuthRedirecting, setIsOAuthRedirecting] = useState(false);
+  const [formErrors, setFormErrors] = useState<{
+    apiKey?: string;
+    embeddingApiKey?: string;
+  }>({});
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -191,15 +195,74 @@ function AISettingsForm({ config }: IAISettingsFormProps) {
       setEmbeddingModel('text-embedding-3-small');
     } else if (nextProvider === AIProvider.ANTHROPIC) {
       setLlmModel('claude-3-5-sonnet-latest');
+      if (
+        embeddingProvider === AIEmbeddingProvider.OPENAI &&
+        !config.has_embedding_key
+      ) {
+        setEmbeddingProvider(AIEmbeddingProvider.GEMINI);
+        setEmbeddingModel('gemini-embedding-001');
+      }
     } else if (nextProvider === AIProvider.GROQ) {
       setLlmModel('llama-3.3-70b-versatile');
+      if (
+        embeddingProvider === AIEmbeddingProvider.OPENAI &&
+        !config.has_embedding_key
+      ) {
+        setEmbeddingProvider(AIEmbeddingProvider.GEMINI);
+        setEmbeddingModel('gemini-embedding-001');
+      }
     } else if (nextProvider === AIProvider.OPENROUTER) {
       setLlmModel('openai/gpt-4o-mini');
+      if (
+        embeddingProvider === AIEmbeddingProvider.OPENAI &&
+        !config.has_embedding_key
+      ) {
+        setEmbeddingProvider(AIEmbeddingProvider.GEMINI);
+        setEmbeddingModel('gemini-embedding-001');
+      }
     }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedKey = apiKey.trim();
+    const trimmedEmbKey = embeddingApiKey.trim();
+    const nextErrors: { apiKey?: string; embeddingApiKey?: string } = {};
+
+    const needsKey =
+      (provider !== config.provider || !config.has_api_key) &&
+      !config.platform_fallback_enabled;
+
+    if (needsKey && !trimmedKey) {
+      nextErrors.apiKey = `Please enter your ${PROVIDER_META[provider].name} API key.`;
+    } else if (
+      trimmedKey &&
+      (trimmedKey.length < 20 || !/^[A-Za-z0-9._-]+$/.test(trimmedKey))
+    ) {
+      nextErrors.apiKey = 'API key must be at least 20 valid characters.';
+    }
+
+    const needsEmbeddingKey =
+      !reusesPrimaryKeyForEmbeddings &&
+      (embeddingProvider !== config.embedding_provider ||
+        !config.has_embedding_key);
+
+    if (needsEmbeddingKey && !trimmedEmbKey) {
+      nextErrors.embeddingApiKey = `Please enter your ${embeddingProvider} embedding API key.`;
+    } else if (
+      trimmedEmbKey &&
+      (trimmedEmbKey.length < 20 || !/^[A-Za-z0-9._-]+$/.test(trimmedEmbKey))
+    ) {
+      nextErrors.embeddingApiKey =
+        'Embedding API key must be at least 20 valid characters.';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFormErrors(nextErrors);
+      return;
+    }
+
+    setFormErrors({});
     const payload: IUpdateAIConfigPayload = {
       provider,
       llm_model: llmModel.trim(),
@@ -207,9 +270,8 @@ function AISettingsForm({ config }: IAISettingsFormProps) {
       embedding_provider: embeddingProvider,
       embedding_model: embeddingModel.trim(),
     };
-    if (apiKey.trim()) payload.api_key = apiKey.trim();
-    if (embeddingApiKey.trim())
-      payload.embedding_api_key = embeddingApiKey.trim();
+    if (trimmedKey) payload.api_key = trimmedKey;
+    if (trimmedEmbKey) payload.embedding_api_key = trimmedEmbKey;
 
     updateMutation.mutate(payload, {
       onSuccess: () => {
@@ -365,6 +427,7 @@ function AISettingsForm({ config }: IAISettingsFormProps) {
 
       {/* Main Configuration Form */}
       <form
+        noValidate
         onSubmit={handleSubmit}
         className='rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-6'
       >
@@ -449,19 +512,22 @@ function AISettingsForm({ config }: IAISettingsFormProps) {
           <div>
             <label className='block text-xs font-medium text-slate-300 mb-1.5'>
               {PROVIDER_META[provider].name} API Key{' '}
-              {config.has_api_key ? '(leave blank to keep current)' : '*'}
+              {config.has_api_key && provider === config.provider
+                ? '(leave blank to keep current)'
+                : '*'}
             </label>
             <div className='relative'>
               <Input
                 type={showApiKey ? 'text' : 'password'}
                 autoComplete='off'
                 value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
+                onChange={(e) => {
+                  setApiKey(e.target.value);
+                  if (formErrors.apiKey) setFormErrors({});
+                }}
                 placeholder='Paste your provider API key'
                 className='pr-10'
-                required={
-                  !config.has_api_key && !config.platform_fallback_enabled
-                }
+                error={formErrors.apiKey}
               />
               <button
                 type='button'
@@ -602,13 +668,22 @@ function AISettingsForm({ config }: IAISettingsFormProps) {
                   type={showEmbeddingKey ? 'text' : 'password'}
                   autoComplete='off'
                   value={embeddingApiKey}
-                  onChange={(e) => setEmbeddingApiKey(e.target.value)}
+                  onChange={(e) => {
+                    setEmbeddingApiKey(e.target.value);
+                    if (formErrors.embeddingApiKey) {
+                      setFormErrors((prev) => ({
+                        ...prev,
+                        embeddingApiKey: undefined,
+                      }));
+                    }
+                  }}
                   placeholder={
                     reusesPrimaryKeyForEmbeddings
                       ? 'Uses primary key by default'
                       : `Paste ${embeddingProvider} key`
                   }
                   className='pr-10'
+                  error={formErrors.embeddingApiKey}
                 />
                 <button
                   type='button'
